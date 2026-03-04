@@ -18,6 +18,8 @@
     .marquee-track:hover { animation-play-state: paused; }
     .gallery-item:hover img { transform: scale(1.08) !important; }
     .gallery-item:hover .gallery-overlay { opacity: 1 !important; }
+    img[loading="lazy"] { opacity: 0; transition: opacity 0.5s ease; }
+    img[loading="lazy"].loaded { opacity: 1; }
     @media (max-width: 768px) {
       .masonry-grid { columns: 2 !important; }
       .nav-desktop { display: none !important; }
@@ -46,13 +48,13 @@
     /* ─── CONFIG ─── */
     const VIDEO_HERO = "https://3klicksphotobooth.com//wp-content//uploads//2025//03//SalsaMarketingVideo08-1-smaller.mp4";
     const IMAGES = {
-      prints: "images/3Klicks.png", boothOutdoor: "images/3Klicks1.png",
-      boothStreet: "images/3klicks2.png", boothWedding: "images/3klicks3.png",
-      boothGala: "images/3klicks4.png", gallery1: "images/3Klickss1.png",
-      gallery2: "images/3Klickss2.png", gallery3: "images/3Klickss3.png",
-      gallery4: "images/3Klickss4.png", gallery5: "images/3Klickss5.png",
-      gallery6: "images/3Klickss6.png", gallery7: "images/3Klickss7.png",
-      gallery8: "images/3Klickss8.png",
+      prints: "images/3Klicks.jpg", boothOutdoor: "images/3Klicks1.jpg",
+      boothStreet: "images/3klicks2.jpg", boothWedding: "images/3klicks3.jpg",
+      boothGala: "images/3klicks4.jpg", gallery1: "images/3Klickss1.jpg",
+      gallery2: "images/3Klickss2.jpg", gallery3: "images/3Klickss3.jpg",
+      gallery4: "images/3Klickss4.jpg", gallery5: "images/3Klickss5.jpg",
+      gallery6: "images/3Klickss6.jpg", gallery7: "images/3Klickss7.jpg",
+      gallery8: "images/3Klickss8.jpg",
     };
 
     /* ─── TOKENS ─── */
@@ -99,7 +101,7 @@
     }
 
     function CoverImg({ src, alt = "", style: s = {} }) {
-      return <img src={src} alt={alt} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...s }} />;
+      return <img src={src} alt={alt} loading="lazy" onLoad={e => e.target.classList.add("loaded")} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...s }} />;
     }
 
     function GoldButton({ children, onClick, style: s = {}, outline = false }) {

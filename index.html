@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="3Klicks Photobooth — Bay Area's premier luxury photobooth rental for weddings, corporate events, and celebrations." />
+  <title>3Klicks Photobooth | Bay Area Premium Photobooth Rental</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow-x: hidden; -webkit-font-smoothing: antialiased; background: #1E1E1E; }
+    ::selection { background: rgba(201,169,110,.3); color: #FAF6F0; }
+    input::placeholder, textarea::placeholder { color: rgba(255,255,255,.2); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes marqueeScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .marquee-track { animation: marqueeScroll 30s linear infinite; }
+    .marquee-track:hover { animation-play-state: paused; }
+    .gallery-item:hover img { transform: scale(1.08) !important; }
+    .gallery-item:hover .gallery-overlay { opacity: 1 !important; }
+    img[loading="lazy"] { opacity: 0; transition: opacity 0.5s ease; }
+    img[loading="lazy"].loaded { opacity: 1; }
+    @media (max-width: 768px) {
+      .masonry-grid { columns: 2 !important; }
+      .nav-desktop { display: none !important; }
+      .nav-hamburger { display: block !important; }
+      .form-grid { grid-template-columns: 1fr !important; }
+      .about-float-img { right: -12px !important; bottom: -12px !important; width: 40% !important; }
+    }
+    @media (max-width: 480px) {
+      .masonry-grid { columns: 1 !important; }
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1E1E1E; }
+    ::-webkit-scrollbar-thumb { background: rgba(201,169,110,.3); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* ─── CONFIG ─── */
+    const VIDEO_HERO = "https://3klicksphotobooth.com//wp-content//uploads//2025//03//SalsaMarketingVideo08-1-smaller.mp4";
+    const IMAGES = {
+      prints: "images/3Klicks.jpg", boothOutdoor: "images/3Klicks1.jpg",
+      boothStreet: "images/3klicks2.jpg", boothWedding: "images/3klicks3.jpg",
+      boothGala: "images/3klicks4.jpg", gallery1: "images/3Klickss1.jpg",
+      gallery2: "images/3Klickss2.jpg", gallery3: "images/3Klickss3.jpg",
+      gallery4: "images/3Klickss4.jpg", gallery5: "images/3Klickss5.jpg",
+      gallery6: "images/3Klickss6.jpg", gallery7: "images/3Klickss7.jpg",
+      gallery8: "images/3Klickss8.jpg",
+    };
+
+    /* ─── TOKENS ─── */
+    const c = { gold: "#C9A96E", goldLight: "#E2D1A8", goldDark: "#A68B4B", charcoal: "#1E1E1E", charcoalLight: "#2A2A2A", cream: "#FAF6F0", white: "#FFFFFF" };
+    const t = {
+      h1: { fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: "clamp(2.6rem, 6vw, 5.2rem)", lineHeight: 1.08, letterSpacing: "-0.02em" },
+      h2: { fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: "clamp(2rem, 4vw, 3.2rem)", lineHeight: 1.15, letterSpacing: "-0.015em", margin: 0 },
+      h3: { fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: "clamp(1.25rem, 2vw, 1.6rem)", lineHeight: 1.3, margin: 0 },
+      h4: { fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: "1.1rem", lineHeight: 1.35, margin: 0 },
+      eyebrow: { fontFamily: "'DM Sans', sans-serif", fontWeight: 500, fontSize: "0.8rem", letterSpacing: "0.18em", textTransform: "uppercase", margin: 0 },
+      body: { fontFamily: "'DM Sans', sans-serif", fontWeight: 400, fontSize: "1.05rem", lineHeight: 1.7, margin: 0 },
+      small: { fontFamily: "'DM Sans', sans-serif", fontWeight: 400, fontSize: "0.9rem", lineHeight: 1.65, margin: 0 },
+    };
+    const wrap = { maxWidth: 1200, margin: "0 auto", padding: "0 clamp(20px, 5vw, 64px)" };
+    const sectionPad = (bg) => ({ background: bg, padding: "clamp(64px, 10vw, 120px) 0" });
+    const goTo = (id) => document.getElementById(id.toLowerCase())?.scrollIntoView({ behavior: "smooth" });
+
+    /* ─── UTILITIES ─── */
+    function useInView(opts = {}) {
+      const ref = useRef(null);
+      const [v, setV] = useState(false);
+      useEffect(() => {
+        const el = ref.current; if (!el) return;
+        const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setV(true); }, { threshold: 0.15, ...opts });
+        obs.observe(el); return () => obs.disconnect();
+      }, []);
+      return [ref, v];
+    }
+
+    function Reveal({ children, delay = 0, className = "", direction = "up" }) {
+      const [ref, v] = useInView();
+      const tr = { up: "translateY(48px)", down: "translateY(-48px)", left: "translateX(48px)", right: "translateX(-48px)", none: "none" };
+      return <div ref={ref} className={className} style={{ opacity: v ? 1 : 0, transform: v ? "none" : tr[direction], transition: `opacity 0.8s cubic-bezier(.16,1,.3,1) ${delay}s, transform 0.8s cubic-bezier(.16,1,.3,1) ${delay}s` }}>{children}</div>;
+    }
+
+    function SectionHeading({ eyebrow, title, subtitle, light = false }) {
+      return (
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          {eyebrow && <Reveal><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 12 }}>{eyebrow}</p></Reveal>}
+          <Reveal delay={0.1}><h2 style={{ ...t.h2, color: light ? c.cream : c.charcoal }}>{title}</h2></Reveal>
+          {subtitle && <Reveal delay={0.2}><p style={{ ...t.body, color: light ? "rgba(255,255,255,.65)" : "rgba(30,30,30,.55)", maxWidth: 560, margin: "16px auto 0" }}>{subtitle}</p></Reveal>}
+        </div>
+      );
+    }
+
+    function CoverImg({ src, alt = "", style: s = {} }) {
+      return <img src={src} alt={alt} loading="lazy" onLoad={e => e.target.classList.add("loaded")} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...s }} />;
+    }
+
+    function GoldButton({ children, onClick, style: s = {}, outline = false }) {
+      const [h, setH] = useState(false);
+      return <button style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 600, fontSize: "0.85rem", letterSpacing: "0.12em", textTransform: "uppercase", border: `1.5px solid ${c.gold}`, padding: "16px 36px", cursor: "pointer", transition: "all .35s ease", background: outline ? (h ? c.gold : "transparent") : (h ? c.goldDark : c.gold), color: outline ? (h ? c.charcoal : c.gold) : (h ? c.cream : c.charcoal), ...s }} onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} onClick={onClick}>{children}</button>;
+    }
+
+    /* ═══════════ NAVBAR ═══════════ */
+    function Navbar() {
+      const [scrolled, setScrolled] = useState(false);
+      const [menuOpen, setMenuOpen] = useState(false);
+      useEffect(() => { const fn = () => setScrolled(window.scrollY > 60); window.addEventListener("scroll", fn, { passive: true }); return () => window.removeEventListener("scroll", fn); }, []);
+      useEffect(() => { document.body.style.overflow = menuOpen ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [menuOpen]);
+      const links = ["About", "Services", "Portfolio", "Packages", "FAQ", "Contact"];
+      const go = (id) => { setMenuOpen(false); goTo(id); };
+      return (
+        <>
+          <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000, background: scrolled ? "rgba(30,30,30,.92)" : "transparent", backdropFilter: scrolled ? "blur(12px)" : "none", borderBottom: scrolled ? "1px solid rgba(201,169,110,.15)" : "none", transition: "all .4s ease", padding: scrolled ? "14px 0" : "22px 0" }}>
+            <div style={{ ...wrap, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ ...t.h3, color: c.cream, cursor: "pointer" }} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>3<span style={{ color: c.gold }}>KLICKS</span></div>
+              <div className="nav-desktop" style={{ display: "flex", gap: 32, alignItems: "center" }}>
+                {links.map(l => <a key={l} onClick={() => go(l)} style={{ ...t.small, color: "rgba(255,255,255,.7)", cursor: "pointer", textDecoration: "none", transition: "color .3s", letterSpacing: "0.04em" }} onMouseEnter={e => e.target.style.color = c.gold} onMouseLeave={e => e.target.style.color = "rgba(255,255,255,.7)"}>{l}</a>)}
+                <GoldButton onClick={() => go("Contact")} style={{ padding: "10px 24px", fontSize: "0.78rem" }}>Book Now</GoldButton>
+              </div>
+              <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: 8, display: "none" }}>
+                <div style={{ width: 26, height: 2, background: c.gold, marginBottom: 6, transition: "all .3s", transform: menuOpen ? "rotate(45deg) translate(5px,6px)" : "none" }} />
+                <div style={{ width: 26, height: 2, background: c.gold, marginBottom: 6, transition: "all .3s", opacity: menuOpen ? 0 : 1 }} />
+                <div style={{ width: 26, height: 2, background: c.gold, transition: "all .3s", transform: menuOpen ? "rotate(-45deg) translate(5px,-6px)" : "none" }} />
+              </button>
+            </div>
+          </nav>
+          <div style={{ position: "fixed", inset: 0, zIndex: 999, background: "rgba(30,30,30,.97)", backdropFilter: "blur(20px)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 32, opacity: menuOpen ? 1 : 0, pointerEvents: menuOpen ? "all" : "none", transition: "opacity .4s ease" }}>
+            {links.map((l, i) => <a key={l} onClick={() => go(l)} style={{ ...t.h3, color: c.cream, textDecoration: "none", cursor: "pointer", opacity: menuOpen ? 1 : 0, transform: menuOpen ? "none" : "translateY(20px)", transition: `all .4s ease ${i * 0.06}s` }}>{l}</a>)}
+            <GoldButton onClick={() => go("Contact")} style={{ marginTop: 16 }}>Book Now</GoldButton>
+          </div>
+        </>
+      );
+    }
+
+    /* ═══════════ HERO ═══════════ */
+    function Hero() {
+      return (
+        <section style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", background: `linear-gradient(165deg, ${c.charcoal} 0%, #141414 50%, ${c.charcoalLight} 100%)`, overflow: "hidden" }}>
+          <div style={{ position: "absolute", inset: 0, opacity: 0.2 }}>
+            <video autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} src={VIDEO_HERO} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, #141414 0%, rgba(20,20,20,.4) 50%, rgba(20,20,20,.6) 100%)" }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, #141414 0%, transparent 40%)" }} />
+          </div>
+          <div style={{ position: "absolute", top: "10%", right: "-5%", width: "45vw", height: "45vw", borderRadius: "50%", border: "1px solid rgba(201,169,110,.08)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: "5%", left: "-8%", width: "35vw", height: "35vw", borderRadius: "50%", border: "1px solid rgba(201,169,110,.05)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 70% 30%, rgba(201,169,110,.06) 0%, transparent 60%)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", left: "clamp(20px,5vw,64px)", top: "30%", width: 1, height: "40%", background: `linear-gradient(to bottom, transparent, ${c.gold}, transparent)`, opacity: 0.3 }} />
+          <div style={{ ...wrap, position: "relative", zIndex: 1, paddingTop: 100, paddingBottom: 60 }}>
+            <div style={{ maxWidth: 720 }}>
+              <Reveal><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 24 }}>Bay Area's Premier Photobooth Experience</p></Reveal>
+              <Reveal delay={0.15}><h1 style={{ ...t.h1, color: c.cream, marginBottom: 24 }}>Capture Every<br /><span style={{ color: c.gold, fontStyle: "italic" }}>Golden</span> Moment</h1></Reveal>
+              <Reveal delay={0.3}><p style={{ ...t.body, color: "rgba(255,255,255,.6)", maxWidth: 480, marginBottom: 40 }}>Luxury photobooth rentals crafted for weddings, corporate events, and celebrations across the Bay Area. Timeless elegance meets modern technology.</p></Reveal>
+              <Reveal delay={0.45}><div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}><GoldButton onClick={() => goTo("contact")}>Book Your Event</GoldButton><GoldButton outline onClick={() => goTo("portfolio")}>View Portfolio</GoldButton></div></Reveal>
+            </div>
+            <Reveal delay={0.6}>
+              <div style={{ display: "flex", gap: "clamp(24px,4vw,56px)", marginTop: "clamp(48px,6vw,80px)", paddingTop: 32, borderTop: "1px solid rgba(201,169,110,.15)", flexWrap: "wrap" }}>
+                {[["500+", "Events Captured"], ["50K+", "Photos Taken"], ["4.9★", "Client Rating"]].map(([num, label]) => <div key={label}><p style={{ ...t.h3, color: c.gold, marginBottom: 4 }}>{num}</p><p style={{ ...t.small, color: "rgba(255,255,255,.45)" }}>{label}</p></div>)}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      );
+    }
+
+    /* ═══════════ MARQUEE ═══════════ */
+    function Marquee() {
+      const items = ["Weddings", "Corporate Events", "Birthdays", "Galas", "Brand Activations", "Holiday Parties", "Graduations", "Fundraisers"];
+      const row = items.map((item, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 32, whiteSpace: "nowrap" }}><span style={{ ...t.h3, color: c.gold, fontStyle: "italic" }}>{item}</span><span style={{ width: 6, height: 6, borderRadius: "50%", background: "rgba(201,169,110,.3)", flexShrink: 0 }} /></span>);
+      return <div style={{ background: c.charcoal, borderTop: "1px solid rgba(201,169,110,.1)", borderBottom: "1px solid rgba(201,169,110,.1)", padding: "28px 0", overflow: "hidden" }}><div className="marquee-track" style={{ display: "flex", gap: 32, width: "max-content" }}>{row}{row}</div></div>;
+    }
+
+    /* ═══════════ ABOUT ═══════════ */
+    function About() {
+      return (
+        <section id="about" style={sectionPad(c.cream)}>
+          <div style={wrap}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,380px),1fr))", gap: "clamp(32px,5vw,64px)", alignItems: "center" }}>
+              <Reveal direction="left">
+                <div style={{ position: "relative", marginBottom: 24 }}>
+                  <div style={{ aspectRatio: "4/5", overflow: "hidden", position: "relative" }}>
+                    <CoverImg src={IMAGES.prints} alt="3Klicks prints and gallery" />
+                    <div style={{ position: "absolute", top: 16, left: 16, width: 40, height: 40, borderTop: `2px solid ${c.gold}`, borderLeft: `2px solid ${c.gold}` }} />
+                    <div style={{ position: "absolute", bottom: 16, right: 16, width: 40, height: 40, borderBottom: `2px solid ${c.gold}`, borderRight: `2px solid ${c.gold}` }} />
+                  </div>
+                  <div className="about-float-img" style={{ position: "absolute", bottom: -24, right: -24, width: "45%", aspectRatio: "3/4", border: `3px solid ${c.cream}`, boxShadow: "0 12px 40px rgba(0,0,0,.2)", overflow: "hidden" }}>
+                    <CoverImg src={IMAGES.boothOutdoor} alt="Booth outdoors" />
+                  </div>
+                </div>
+              </Reveal>
+              <div>
+                <Reveal><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 12 }}>About Us</p></Reveal>
+                <Reveal delay={0.1}><h2 style={{ ...t.h2, color: c.charcoal, marginBottom: 20 }}>Where Elegance Meets Experience</h2></Reveal>
+                <Reveal delay={0.2}><p style={{ ...t.body, color: "rgba(30,30,30,.6)", marginBottom: 24 }}>3Klicks Photobooth brings a curated, high-end photobooth experience to the Bay Area's most discerning hosts. From intimate weddings in Napa to flagship brand events in San Francisco, we combine premium hardware, bespoke backdrops, and white-glove service.</p></Reveal>
+                <Reveal delay={0.3}><p style={{ ...t.body, color: "rgba(30,30,30,.6)", marginBottom: 28 }}>Every event receives a dedicated attendant, instant high-quality prints, and a digital gallery your guests can access and share from their phones — all seamlessly branded to your event.</p></Reveal>
+                <Reveal delay={0.4}><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>{["Custom Backdrops", "Pro Lighting", "Instant Prints", "Digital Gallery"].map(f => <div key={f} style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ color: c.gold, fontSize: 14 }}>◆</span><span style={{ ...t.small, color: c.charcoal }}>{f}</span></div>)}</div></Reveal>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* ═══════════ SERVICES ═══════════ */
+    function ServiceCard({ img, title, desc }) {
+      const [h, setH] = useState(false);
+      return <div onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={{ background: h ? "rgba(201,169,110,.08)" : "rgba(255,255,255,.03)", border: `1px solid ${h ? "rgba(201,169,110,.3)" : "rgba(255,255,255,.06)"}`, overflow: "hidden", transition: "all .4s ease", cursor: "default" }}><div style={{ height: 220, overflow: "hidden" }}><CoverImg src={img} alt={title} style={{ transition: "transform .6s ease", transform: h ? "scale(1.08)" : "scale(1)" }} /></div><div style={{ padding: "clamp(20px,2.5vw,32px)" }}><h3 style={{ ...t.h4, color: c.cream, marginBottom: 10 }}>{title}</h3><p style={{ ...t.small, color: "rgba(255,255,255,.5)" }}>{desc}</p></div></div>;
+    }
+    function Services() {
+      const s = [
+        { img: IMAGES.boothOutdoor, title: "Open-Air Booth", desc: "Sleek, backlit booth with DSLR camera and studio lighting for flawless shots in any setting." },
+        { img: IMAGES.boothStreet, title: "360° Video Booth", desc: "Cinematic slow-motion video captures that turn every guest into the main character." },
+        { img: IMAGES.boothGala, title: "Glam Booth", desc: "Black-and-white editorial portraits with wind effects for that magazine-cover moment." },
+        { img: IMAGES.boothWedding, title: "Custom Activations", desc: "Branded experiences with custom overlays, green screen, and social media integration." },
+      ];
+      return <section id="services" style={sectionPad(c.charcoal)}><div style={wrap}><SectionHeading eyebrow="Our Services" title="Curated Experiences" subtitle="Every booth is tailored to elevate your event with unforgettable moments." light /><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,260px),1fr))", gap: 24 }}>{s.map((x, i) => <Reveal key={x.title} delay={i * 0.1}><ServiceCard {...x} /></Reveal>)}</div></div></section>;
+    }
+
+    /* ═══════════ PORTFOLIO ═══════════ */
+    function Portfolio() {
+      const [sel, setSel] = useState(null);
+      const ev = [
+        { label: "Corporate Event", img: IMAGES.gallery1, span: "tall" },
+        { label: "Wine Tasting", img: IMAGES.gallery2, span: "normal" },
+        { label: "Celebration", img: IMAGES.gallery3, span: "normal" },
+        { label: "Party", img: IMAGES.gallery4, span: "tall" },
+        { label: "Birthday Bash", img: IMAGES.gallery5, span: "normal" },
+        { label: "Bachelorette", img: IMAGES.gallery6, span: "normal" },
+        { label: "Family Event", img: IMAGES.gallery7, span: "tall" },
+        { label: "Quinceañera", img: IMAGES.gallery8, span: "normal" },
+        { label: "Wedding", img: IMAGES.boothWedding, span: "normal" },
+      ];
+      return (
+        <section id="portfolio" style={sectionPad(c.cream)}>
+          <div style={wrap}>
+            <SectionHeading eyebrow="Portfolio" title="Our Work in Focus" subtitle="A glimpse into the moments we've helped create across the Bay Area." />
+            <div className="masonry-grid" style={{ columns: "3", columnGap: 16, maxWidth: 1000, margin: "0 auto" }}>
+              {ev.map((e, i) => (
+                <Reveal key={i} delay={i * 0.06}>
+                  <div onClick={() => setSel(i)} className="gallery-item" style={{ breakInside: "avoid", marginBottom: 16, cursor: "pointer", position: "relative", overflow: "hidden", height: e.span === "tall" ? "clamp(280px,30vw,380px)" : "clamp(180px,20vw,250px)" }}>
+                    <CoverImg src={e.img} alt={e.label} style={{ transition: "transform .6s ease" }} />
+                    <div className="gallery-overlay" style={{ position: "absolute", inset: 0, background: "rgba(30,30,30,.6)", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", opacity: 0, transition: "opacity .35s ease", backdropFilter: "blur(3px)" }}>
+                      <span style={{ ...t.eyebrow, color: c.gold, marginBottom: 8, fontSize: "0.7rem" }}>View</span>
+                      <span style={{ ...t.h4, color: c.cream }}>{e.label}</span>
+                    </div>
+                    <div style={{ position: "absolute", bottom: 12, left: 12, background: "rgba(30,30,30,.6)", backdropFilter: "blur(8px)", padding: "6px 14px", border: "1px solid rgba(201,169,110,.2)" }}>
+                      <span style={{ ...t.small, color: c.cream, fontSize: "0.75rem", letterSpacing: "0.06em" }}>{e.label}</span>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+          {sel !== null && (
+            <div onClick={() => setSel(null)} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(10,10,10,.92)", backdropFilter: "blur(20px)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", animation: "fadeIn .3s ease" }}>
+              <div onClick={e => e.stopPropagation()} style={{ width: "min(88vw,750px)", maxHeight: "85vh", position: "relative", background: c.charcoal }}>
+                <img src={ev[sel].img} alt={ev[sel].label} style={{ width: "100%", maxHeight: "85vh", objectFit: "contain", display: "block" }} />
+                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "16px 20px", background: "linear-gradient(transparent, rgba(0,0,0,.7))" }}><span style={{ ...t.eyebrow, color: c.gold, fontSize: "0.7rem" }}>{ev[sel].label}</span></div>
+                <button onClick={() => setSel(null)} style={{ position: "absolute", top: 12, right: 12, background: "rgba(0,0,0,.5)", border: "1px solid rgba(201,169,110,.3)", color: c.cream, width: 40, height: 40, cursor: "pointer", fontSize: 18, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                <button onClick={e => { e.stopPropagation(); setSel((sel - 1 + ev.length) % ev.length); }} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", background: "rgba(0,0,0,.5)", border: "1px solid rgba(201,169,110,.3)", color: c.cream, width: 44, height: 44, cursor: "pointer", fontSize: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
+                <button onClick={e => { e.stopPropagation(); setSel((sel + 1) % ev.length); }} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "rgba(0,0,0,.5)", border: "1px solid rgba(201,169,110,.3)", color: c.cream, width: 44, height: 44, cursor: "pointer", fontSize: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>›</button>
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    /* ═══════════ HOW TO BOOK ═══════════ */
+    function HowToBook() {
+      const steps = [{ num: "01", title: "Inquire", desc: "Reach out with your event details and vision." }, { num: "02", title: "Customize", desc: "We tailor every detail — backdrop, overlay, prints." }, { num: "03", title: "Celebrate", desc: "We handle setup, run, and teardown seamlessly." }, { num: "04", title: "Relive", desc: "Receive your full digital gallery within 48 hours." }];
+      return <section style={sectionPad(c.charcoal)}><div style={wrap}><SectionHeading eyebrow="Process" title="How It Works" subtitle="From inquiry to gallery — a seamless experience." light /><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,220px),1fr))", gap: 32 }}>{steps.map((s, i) => <Reveal key={s.num} delay={i * 0.12}><div style={{ textAlign: "center" }}><div style={{ width: 64, height: 64, borderRadius: "50%", border: `1.5px solid ${c.gold}`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}><span style={{ ...t.eyebrow, color: c.gold, fontSize: "0.9rem" }}>{s.num}</span></div><h4 style={{ ...t.h4, color: c.cream, marginBottom: 8 }}>{s.title}</h4><p style={{ ...t.small, color: "rgba(255,255,255,.45)" }}>{s.desc}</p></div></Reveal>)}</div></div></section>;
+    }
+
+    /* ═══════════ PACKAGES ═══════════ */
+    function PricingCard({ name, price, duration, features, featured }) {
+      const [h, setH] = useState(false);
+      return (
+        <div onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={{ background: featured ? c.charcoal : c.white, border: `1.5px solid ${featured ? c.gold : "rgba(30,30,30,.1)"}`, padding: "clamp(32px,3vw,48px) clamp(24px,2.5vw,36px)", position: "relative", overflow: "hidden", transform: h ? "translateY(-6px)" : "none", boxShadow: h ? "0 20px 60px rgba(0,0,0,.1)" : "none", transition: "all .4s ease", display: "flex", flexDirection: "column" }}>
+          {featured && <div style={{ position: "absolute", top: 20, right: -30, background: c.gold, color: c.charcoal, padding: "4px 40px", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", transform: "rotate(45deg)", fontFamily: "'DM Sans', sans-serif" }}>Popular</div>}
+          <p style={{ ...t.eyebrow, color: c.gold, marginBottom: 8 }}>{name}</p>
+          <span style={{ ...t.h2, color: featured ? c.cream : c.charcoal, fontSize: "clamp(2rem,3.5vw,2.8rem)" }}>{price}</span>
+          <p style={{ ...t.small, color: featured ? "rgba(255,255,255,.4)" : "rgba(30,30,30,.4)", marginBottom: 28 }}>{duration} of booth time</p>
+          <div style={{ width: "100%", height: 1, background: featured ? "rgba(201,169,110,.2)" : "rgba(30,30,30,.08)", marginBottom: 28 }} />
+          <div style={{ flex: 1 }}>{features.map(f => <div key={f} style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 14 }}><span style={{ color: c.gold, fontSize: 11, marginTop: 5, flexShrink: 0 }}>◆</span><span style={{ ...t.small, color: featured ? "rgba(255,255,255,.7)" : "rgba(30,30,30,.6)" }}>{f}</span></div>)}</div>
+          <GoldButton outline={!featured} style={{ width: "100%", marginTop: 28, textAlign: "center" }} onClick={() => goTo("contact")}>Get Started</GoldButton>
+        </div>
+      );
+    }
+    function Packages() {
+      const tiers = [
+        { name: "Starter", price: "$695", duration: "2 Hours", features: ["Open-air booth setup", "Unlimited sessions", "Custom photo overlay", "Digital gallery", "On-site attendant", "Standard backdrop"], featured: false },
+        { name: "Premium", price: "$1,195", duration: "3 Hours", features: ["Everything in Starter", "Premium backdrop selection", "Instant prints for guests", "Props & accessories", "Social media sharing station", "Guest book with prints"], featured: true },
+        { name: "Ultimate", price: "$1,895", duration: "4 Hours", features: ["Everything in Premium", "360° video booth add-on", "Custom branded experience", "Red-carpet setup", "Same-day digital delivery", "Dedicated event coordinator"], featured: false },
+      ];
+      return <section id="packages" style={sectionPad(c.cream)}><div style={wrap}><SectionHeading eyebrow="Packages" title="Investment in Memories" subtitle="Choose the experience level that matches your vision." /><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,300px),1fr))", gap: 24, maxWidth: 1020, margin: "0 auto" }}>{tiers.map((x, i) => <Reveal key={x.name} delay={i * 0.12}><PricingCard {...x} /></Reveal>)}</div></div></section>;
+    }
+
+    /* ═══════════ TESTIMONIALS ═══════════ */
+    function Testimonials() {
+      const r = [
+        { name: "Priya & Arjun", event: "Wedding, Napa Valley", text: "3Klicks made our wedding reception unforgettable. The glam booth was the highlight of the night — every guest was obsessed." },
+        { name: "Salesforce Events", event: "Corporate Gala, SF", text: "Professional, on-brand, and absolutely seamless. The custom overlays matched our branding perfectly. Already rebooked for next quarter." },
+        { name: "Jessica M.", event: "Birthday, Palo Alto", text: "The 360 booth was SO fun. The videos turned out incredible and everyone shared them instantly. Worth every penny." },
+      ];
+      return <section style={sectionPad(c.cream)}><div style={wrap}><SectionHeading eyebrow="Testimonials" title="Words from Our Clients" subtitle="Don't just take our word for it." /><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,300px),1fr))", gap: 24 }}>{r.map((x, i) => <Reveal key={x.name} delay={i * 0.1}><div style={{ background: c.white, border: "1px solid rgba(30,30,30,.06)", padding: "clamp(28px,3vw,40px)" }}><span style={{ fontSize: 48, color: "rgba(201,169,110,.2)", fontFamily: "'Playfair Display', serif", lineHeight: 1, display: "block", marginBottom: 12 }}>"</span><p style={{ ...t.small, color: "rgba(30,30,30,.6)", marginBottom: 24, fontStyle: "italic" }}>{x.text}</p><div style={{ borderTop: "1px solid rgba(30,30,30,.06)", paddingTop: 16 }}><p style={{ ...t.h4, color: c.charcoal, marginBottom: 2, fontSize: "0.95rem" }}>{x.name}</p><p style={{ ...t.small, color: c.gold, fontSize: "0.78rem" }}>{x.event}</p></div></div></Reveal>)}</div></div></section>;
+    }
+
+    /* ═══════════ FAQ ═══════════ */
+    function FAQItem({ question, answer, isOpen, toggle }) {
+      const ref = useRef(null);
+      const [h, setH] = useState(0);
+      useEffect(() => { if (ref.current) setH(ref.current.scrollHeight); }, [answer]);
+      return <div style={{ borderBottom: "1px solid rgba(201,169,110,.12)" }}><button onClick={toggle} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "22px 0", gap: 16, textAlign: "left" }}><span style={{ ...t.h4, color: isOpen ? c.gold : c.cream, transition: "color .3s ease" }}>{question}</span><span style={{ color: c.gold, fontSize: 22, flexShrink: 0, transition: "transform .4s cubic-bezier(.16,1,.3,1)", transform: isOpen ? "rotate(45deg)" : "rotate(0deg)", lineHeight: 1 }}>+</span></button><div style={{ maxHeight: isOpen ? h + 20 : 0, opacity: isOpen ? 1 : 0, transition: "max-height .5s cubic-bezier(.16,1,.3,1), opacity .4s ease", overflow: "hidden" }}><div ref={ref} style={{ paddingBottom: 22 }}><p style={{ ...t.small, color: "rgba(255,255,255,.5)", lineHeight: 1.75 }}>{answer}</p></div></div></div>;
+    }
+    function FAQ() {
+      const faqs = [
+        { q: "How far in advance should I book?", a: "We recommend booking 4–8 weeks before your event to secure your preferred date, especially during peak wedding season (May–October). Last-minute bookings may be available — reach out and we'll do our best." },
+        { q: "What's included in the photobooth setup?", a: "Every package includes a professional attendant, high-quality DSLR camera, studio lighting, a curated backdrop, custom digital overlays, and a full online gallery delivered within 48 hours." },
+        { q: "Can you match our event theme or brand?", a: "Absolutely. We design custom overlays, backdrops, and print templates to align with your color palette, logo, or event theme — included in Premium and Ultimate packages." },
+        { q: "How much space does the booth require?", a: "Our open-air booth fits comfortably in a 10×10 ft area. The 360° booth needs approximately 12×12 ft. We'll work with your venue coordinator to ensure a smooth setup." },
+        { q: "Do you travel outside the Bay Area?", a: "Yes! We cover the entire Bay Area at no extra charge. For events in Napa, Sonoma, Monterey, or beyond, a small travel fee may apply. Contact us for a custom quote." },
+        { q: "What happens if there's a technical issue?", a: "Our trained attendant is on-site throughout your event to handle everything. We also bring backup equipment to ensure zero downtime. Your experience is our top priority." },
+      ];
+      const [open, setOpen] = useState(null);
+      return <section id="faq" style={sectionPad(c.charcoal)}><div style={wrap}><SectionHeading eyebrow="FAQ" title="Common Questions" subtitle="Everything you need to know about booking your experience." light /><div style={{ maxWidth: 760, margin: "0 auto" }}>{faqs.map((f, i) => <Reveal key={i} delay={i * 0.06}><FAQItem question={f.q} answer={f.a} isOpen={open === i} toggle={() => setOpen(open === i ? null : i)} /></Reveal>)}</div></div></section>;
+    }
+
+    /* ═══════════ CONTACT ═══════════ */
+    function Contact() {
+      const [form, setForm] = useState({ name: "", email: "", phone: "", date: "", eventType: "", message: "" });
+      const [submitted, setSubmitted] = useState(false);
+      const [focused, setFocused] = useState(null);
+      const handleSubmit = () => { setSubmitted(true); setTimeout(() => setSubmitted(false), 4000); setForm({ name: "", email: "", phone: "", date: "", eventType: "", message: "" }); };
+      const inp = (field) => ({ width: "100%", padding: "14px 0", background: "none", border: "none", borderBottom: `1.5px solid ${focused === field ? c.gold : "rgba(201,169,110,.2)"}`, color: c.cream, fontFamily: "'DM Sans', sans-serif", fontSize: "1rem", outline: "none", transition: "border-color .3s ease", boxSizing: "border-box" });
+      const lbl = { ...t.small, color: "rgba(201,169,110,.5)", fontSize: "0.75rem", letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 };
+      const types = ["Wedding", "Corporate Event", "Birthday", "Gala / Fundraiser", "Brand Activation", "Other"];
+      return (
+        <section id="contact" style={{ ...sectionPad(c.charcoal), background: `linear-gradient(180deg, ${c.charcoal} 0%, #141414 100%)` }}>
+          <div style={wrap}>
+            <SectionHeading eyebrow="Get in Touch" title="Let's Create Something Beautiful" subtitle="Tell us about your event and we'll craft the perfect experience." light />
+            <div style={{ maxWidth: 680, margin: "0 auto", position: "relative", padding: "clamp(32px,4vw,56px)", border: "1px solid rgba(201,169,110,.12)", background: "rgba(255,255,255,.02)" }}>
+              <div style={{ position: "absolute", top: -1, left: -1, width: 24, height: 24, borderTop: `2px solid ${c.gold}`, borderLeft: `2px solid ${c.gold}` }} />
+              <div style={{ position: "absolute", top: -1, right: -1, width: 24, height: 24, borderTop: `2px solid ${c.gold}`, borderRight: `2px solid ${c.gold}` }} />
+              <div style={{ position: "absolute", bottom: -1, left: -1, width: 24, height: 24, borderBottom: `2px solid ${c.gold}`, borderLeft: `2px solid ${c.gold}` }} />
+              <div style={{ position: "absolute", bottom: -1, right: -1, width: 24, height: 24, borderBottom: `2px solid ${c.gold}`, borderRight: `2px solid ${c.gold}` }} />
+              {submitted ? (
+                <Reveal><div style={{ textAlign: "center", padding: "40px 0" }}><div style={{ width: 64, height: 64, borderRadius: "50%", border: `2px solid ${c.gold}`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}><span style={{ fontSize: 28, color: c.gold }}>✓</span></div><h3 style={{ ...t.h3, color: c.cream, marginBottom: 12 }}>Inquiry Received</h3><p style={{ ...t.small, color: "rgba(255,255,255,.5)" }}>We'll be in touch within 24 hours. Thank you!</p></div></Reveal>
+              ) : (
+                <div>
+                  <div className="form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "28px 24px" }}>
+                    <div><label style={lbl}>Full Name</label><input style={inp("name")} placeholder="Your name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onFocus={() => setFocused("name")} onBlur={() => setFocused(null)} /></div>
+                    <div><label style={lbl}>Email</label><input type="email" style={inp("email")} placeholder="your@email.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} onFocus={() => setFocused("email")} onBlur={() => setFocused(null)} /></div>
+                    <div><label style={lbl}>Phone</label><input type="tel" style={inp("phone")} placeholder="(555) 000-0000" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} onFocus={() => setFocused("phone")} onBlur={() => setFocused(null)} /></div>
+                    <div><label style={lbl}>Event Date</label><input type="date" style={{ ...inp("date"), colorScheme: "dark" }} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} onFocus={() => setFocused("date")} onBlur={() => setFocused(null)} /></div>
+                    <div style={{ gridColumn: "1 / -1" }}><label style={lbl}>Event Type</label><div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>{types.map(ty => <button key={ty} onClick={() => setForm({ ...form, eventType: ty })} style={{ padding: "8px 18px", border: `1px solid ${form.eventType === ty ? c.gold : "rgba(201,169,110,.2)"}`, background: form.eventType === ty ? "rgba(201,169,110,.12)" : "transparent", color: form.eventType === ty ? c.gold : "rgba(255,255,255,.5)", fontFamily: "'DM Sans', sans-serif", fontSize: "0.85rem", cursor: "pointer", transition: "all .3s ease" }}>{ty}</button>)}</div></div>
+                    <div style={{ gridColumn: "1 / -1" }}><label style={lbl}>Message</label><textarea rows={4} style={{ ...inp("message"), resize: "vertical" }} placeholder="Tell us about your event vision..." value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} onFocus={() => setFocused("message")} onBlur={() => setFocused(null)} /></div>
+                  </div>
+                  <div style={{ marginTop: 36, textAlign: "center" }}><GoldButton onClick={handleSubmit} style={{ minWidth: 220 }}>Send Inquiry</GoldButton></div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* ═══════════ CTA ═══════════ */
+    function CTA() {
+      return <section style={{ background: c.cream, padding: "clamp(48px,8vw,96px) 0" }}><div style={wrap}><Reveal><div style={{ position: "relative", overflow: "hidden", padding: "clamp(40px,5vw,72px)", textAlign: "center" }}><div style={{ position: "absolute", inset: 0 }}><CoverImg src={IMAGES.gallery6} alt="" /><div style={{ position: "absolute", inset: 0, background: "rgba(30,30,30,.85)" }} /></div><div style={{ position: "relative", zIndex: 1 }}><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 16 }}>Ready to Elevate Your Event?</p><h2 style={{ ...t.h2, color: c.cream, marginBottom: 24 }}>Book Your 3Klicks Experience</h2><p style={{ ...t.body, color: "rgba(255,255,255,.5)", maxWidth: 480, margin: "0 auto 32px" }}>Limited dates available for 2025. Reserve yours today.</p><GoldButton onClick={() => goTo("contact")}>Start Planning</GoldButton></div></div></Reveal></div></section>;
+    }
+
+    /* ═══════════ FOOTER ═══════════ */
+    function Footer() {
+      return (
+        <footer style={{ background: c.charcoal, borderTop: "1px solid rgba(201,169,110,.1)", padding: "56px 0 32px" }}>
+          <div style={wrap}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,200px),1fr))", gap: "40px 32px", marginBottom: 40 }}>
+              <div><p style={{ ...t.h3, color: c.cream, marginBottom: 16 }}>3<span style={{ color: c.gold }}>KLICKS</span></p><p style={{ ...t.small, color: "rgba(255,255,255,.4)", maxWidth: 260 }}>Premium photobooth experiences for the Bay Area's most memorable events.</p></div>
+              <div><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 16, fontSize: "0.7rem" }}>Navigation</p>{["About", "Services", "Portfolio", "Packages", "FAQ", "Contact"].map(l => <p key={l} style={{ ...t.small, color: "rgba(255,255,255,.45)", marginBottom: 8, cursor: "pointer" }} onClick={() => goTo(l)}>{l}</p>)}</div>
+              <div><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 16, fontSize: "0.7rem" }}>Service Areas</p>{["San Francisco", "Oakland", "San Jose", "Napa Valley", "Palo Alto", "Marin County"].map(l => <p key={l} style={{ ...t.small, color: "rgba(255,255,255,.45)", marginBottom: 8 }}>{l}</p>)}</div>
+              <div><p style={{ ...t.eyebrow, color: c.gold, marginBottom: 16, fontSize: "0.7rem" }}>Connect</p><p style={{ ...t.small, color: "rgba(255,255,255,.45)", marginBottom: 8 }}>hello@3klicksphoto.com</p><p style={{ ...t.small, color: "rgba(255,255,255,.45)", marginBottom: 8 }}>(415) 555-0123</p><div style={{ display: "flex", gap: 16, marginTop: 16 }}>{["IG", "TK", "FB", "LI"].map(s => <div key={s} style={{ width: 36, height: 36, border: "1px solid rgba(201,169,110,.2)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><span style={{ ...t.small, color: "rgba(255,255,255,.4)", fontSize: "0.7rem" }}>{s}</span></div>)}</div></div>
+            </div>
+            <div style={{ borderTop: "1px solid rgba(201,169,110,.08)", paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}><p style={{ ...t.small, color: "rgba(255,255,255,.25)", fontSize: "0.8rem" }}>© 2025 3Klicks Photobooth. All rights reserved.</p><p style={{ ...t.small, color: "rgba(255,255,255,.25)", fontSize: "0.8rem" }}>Bay Area, California</p></div>
+          </div>
+        </footer>
+      );
+    }
+
+    /* ═══════════ APP ═══════════ */
+    function App() {
+      return (
+        <div style={{ background: c.charcoal, minHeight: "100vh" }}>
+          <Navbar /><Hero /><Marquee /><About /><Services /><Portfolio /><HowToBook /><Packages /><Testimonials /><FAQ /><Contact /><CTA /><Footer />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
